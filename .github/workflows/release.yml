@@ -101,7 +101,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push the JPay image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           build-contexts: build=tested/jpay
@@ -117,7 +117,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=jpay
 
       - name: Build and push the casino image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./casino
           build-contexts: build=tested/casino
