@@ -36,7 +36,8 @@ class ProviderHttpIntegrationIT {
     static void providerProperties(DynamicPropertyRegistry registry) {
         registry.add("jpay.providers.stripe.mode", () -> "http");
         registry.add("jpay.providers.stripe.base-url", stripe::baseUrl);
-        registry.add("jpay.providers.stripe.read-timeout", () -> "500ms");
+        // Long enough for the first, cold request on a slow CI runner; the timeout test answers much later than this.
+        registry.add("jpay.providers.stripe.read-timeout", () -> "3s");
     }
 
     private JpayApi api;
@@ -82,7 +83,7 @@ class ProviderHttpIntegrationIT {
 
     @Test
     void providerTimeoutGives504AndRollsBackThePayment() throws Exception {
-        stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(200).withFixedDelay(3000)));
+        stripe.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(200).withFixedDelay(10_000)));
 
         api.postPayment(admin, merchantId, "7.00", "USD", "http-timeout")
                 .andExpect(status().isGatewayTimeout())

@@ -412,6 +412,15 @@ Errors follow [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details
 More than 440 tests cover domain rules, module boundaries, every role's access, provider timeouts, and the pages in a
 real browser. They start their own PostgreSQL, so Docker has to be running.
 
+The linter checks the code of both apps in a few seconds. Its rules are in
+[`config/checkstyle.xml`](config/checkstyle.xml):
+
+```bash
+./mvnw checkstyle:check
+```
+
+[CI](.github/workflows/ci.yml) runs the linter and all the tests on every pull request, and again before a release.
+
 ## Status
 
 Working today: hosted checkout, routing by currency and priority, failover, refunds, manual resolution, admin panel,
@@ -442,7 +451,7 @@ The detailed reports are in Ukrainian.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `./mvnw verify` before you open one, and add a test for what you changed.
+Issues and pull requests are welcome. Run `./mvnw checkstyle:check verify` before you open one, and add a test for what you changed.
 
 ## Authors
 

@@ -15,7 +15,36 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Maven Central sometimes answers GitHub's shared runners with 429 Too Many Requests. Maven retries 3 times by
+  # default, with growing pauses; 6 gives it about two minutes to recover.
+  MAVEN_ARGS: -Daether.connector.http.retryHandler.count=6
+
 jobs:
+  lint:
+    name: Lint — Checkstyle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          # Its own cache key: with the default one, this small job would save its few files as the jpay job's cache.
+          cache-dependency-path: |
+            pom.xml
+            config/checkstyle.xml
+
+      # Rules are in config/checkstyle.xml; this one command covers JPay and the casino.
+      - name: Checkstyle
+        run: ./mvnw -B --no-transfer-progress checkstyle:check
+
   jpay:
     name: JPay — build, tests, coverage
     # Pinned: ubuntu-latest is 26.04, which Playwright 1.55 (MerchantUiIT) does not support yet.
@@ -117,7 +146,7 @@ jobs:
     name: Docker Compose smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [jpay, casino]
+    needs: [lint, jpay, casino]
 
     steps:
       - name: Check out code

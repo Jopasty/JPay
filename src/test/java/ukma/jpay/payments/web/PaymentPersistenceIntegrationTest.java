@@ -70,7 +70,8 @@ class PaymentPersistenceIntegrationTest {
         var response = mockMvc.perform(post("/api/v1/payments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"merchantId": "10000000-0000-0000-0000-000000000001", "amount": 19.99, "currency": "USD", "merchantReference": "http-order"}
+                                {"merchantId": "10000000-0000-0000-0000-000000000001", "amount": 19.99,
+                                 "currency": "USD", "merchantReference": "http-order"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PROCESSING"))
