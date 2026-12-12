@@ -20,6 +20,9 @@
         <shedlock.version>7.11.0</shedlock.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <springdoc.version>3.2.1</springdoc.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
+        <!-- JaCoCo fills this in; empty, so tests also start without it (an IDE, a single failsafe goal). -->
+        <argLine/>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -229,6 +232,32 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- The linter: ./mvnw checkstyle:check, for JPay and the casino. Not bound to a phase, so builds skip it. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.6.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>com.puppycrawl.tools</groupId>
+                        <artifactId>checkstyle</artifactId>
+                        <version>${checkstyle.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <configLocation>config/checkstyle.xml</configLocation>
+                    <sourceDirectories>
+                        <sourceDirectory>src/main/java</sourceDirectory>
+                        <sourceDirectory>casino/src/main/java</sourceDirectory>
+                    </sourceDirectories>
+                    <testSourceDirectories>
+                        <testSourceDirectory>src/test/java</testSourceDirectory>
+                        <testSourceDirectory>casino/src/test/java</testSourceDirectory>
+                    </testSourceDirectories>
+                    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                    <violationSeverity>warning</violationSeverity>
+                </configuration>
             </plugin>
         </plugins>
     </build>

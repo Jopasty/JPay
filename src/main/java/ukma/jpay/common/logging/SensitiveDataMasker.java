@@ -8,7 +8,8 @@ public final class SensitiveDataMasker {
     private static final String MASK = "****";
 
     private static final Pattern KEY_VALUE = Pattern.compile(
-            "(?i)(\\b(?:[\\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|cvv2?|cvc2?|card[_-]?number|iban)[\\w-]*|pan)\"?\\s*[:=]\\s*)(\"[^\"]*\"|[^\\s,;&}\\]]+)");
+            "(?i)(\\b(?:[\\w-]*(?:password|passwd|pwd|secret|token|api[_-]?key|cvv2?|cvc2?|card[_-]?number|iban)[\\w-]*|pan)"
+                    + "\"?\\s*[:=]\\s*)(\"[^\"]*\"|[^\\s,;&}\\]]+)");
 
     private static final Pattern CARD_NUMBER = Pattern.compile("(?<![\\w-])(?:\\d[ -]?){12,18}\\d(?![\\w-])");
 

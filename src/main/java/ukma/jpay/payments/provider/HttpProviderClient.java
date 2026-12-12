@@ -11,7 +11,6 @@ import ukma.jpay.payments.error.ProviderRejectedException;
 import ukma.jpay.payments.error.ProviderTimeoutException;
 import ukma.jpay.payments.error.ProviderUnavailableException;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
