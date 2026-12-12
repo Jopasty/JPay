@@ -69,6 +69,20 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
+      # The jars that the CI job above built and tested. They replace the "build" stage of the Dockerfiles
+      # (build-contexts below), so publishing doesn't run Maven and doesn't depend on Maven Central.
+      - name: Get the tested JPay jar
+        uses: actions/download-artifact@v8
+        with:
+          name: jpay-jar
+          path: tested/jpay/build/target
+
+      - name: Get the tested casino jar
+        uses: actions/download-artifact@v8
+        with:
+          name: casino-jar
+          path: tested/casino/build/target
+
       # Registry paths must be lowercase, and the owner (S0rbex) is not.
       - name: Image names
         run: |
@@ -90,6 +104,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          build-contexts: build=tested/jpay
           push: true
           tags: |
             ${{ env.JPAY_IMAGE }}:${{ env.VERSION }}
@@ -105,6 +120,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./casino
+          build-contexts: build=tested/casino
           push: true
           tags: |
             ${{ env.CASINO_IMAGE }}:${{ env.VERSION }}
