@@ -27,8 +27,10 @@ class SchedulingJobsIT {
     @Test
     void paymentReportSummarisesByStatus() {
         insertPayment("PROCESSING", OffsetDateTime.now(ZoneOffset.UTC).minusHours(2));
+        insertPayment("REFUNDED", OffsetDateTime.now(ZoneOffset.UTC).minusHours(2));
 
-        assertThat(paymentReportJob.buildReport()).contains("PROCESSING=");
+        assertThat(paymentReportJob.buildReport().split(", "))
+                .contains("PROCESSING=" + paymentsIn("PROCESSING"), "REFUNDED=" + paymentsIn("REFUNDED"));
     }
 
     @Test
@@ -67,6 +69,10 @@ class SchedulingJobsIT {
                 .param("sched-" + UUID.randomUUID())
                 .param(createdAt)
                 .update();
+    }
+
+    private long paymentsIn(String status) {
+        return jdbc.sql("SELECT count(*) FROM payments WHERE status = ?").param(status).query(Long.class).single();
     }
 
     private void insertAudit(OffsetDateTime occurredAt) {

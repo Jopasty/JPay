@@ -1,8 +1,11 @@
 package ukma.jpay.payments.provider;
 
+import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import ukma.jpay.payments.domain.Payment;
 import ukma.jpay.payments.domain.TransactionStatus;
 import ukma.jpay.payments.error.ProviderRejectedException;
@@ -29,7 +32,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HttpProviderClientIT {
 
-    private static final Duration READ_TIMEOUT = Duration.ofMillis(300);
+    /**
+     * Only a slow provider should ever hit the read timeout. The first request of a run also loads and warms up the
+     * HTTP client and WireMock, which takes over 300 ms on a busy CI runner, so the other tests wait much longer.
+     */
+    private static final Duration PATIENT = Duration.ofSeconds(30);
+    private static final Duration IMPATIENT = Duration.ofMillis(300);
 
     @RegisterExtension
     static WireMockExtension provider = WireMockExtension.newInstance()
@@ -60,22 +68,15 @@ class HttpProviderClientIT {
         assertThatCode(() -> client(provider.baseUrl()).submit(payment)).doesNotThrowAnyException();
     }
 
-    @Test
-    void serverErrorBecomesProviderUnavailable() {
-        provider.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(500)));
+    @ParameterizedTest
+    @ValueSource(ints = {500, 502, 503})
+    void serverErrorBecomesProviderUnavailable(int status) {
+        provider.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(status)));
 
         assertThatThrownBy(() -> client(provider.baseUrl()).submit(payment))
                 .isInstanceOf(ProviderUnavailableException.class)
                 .hasMessageContaining("stripe")
-                .hasMessageContaining("500");
-    }
-
-    @Test
-    void badGatewayAlsoBecomesProviderUnavailable() {
-        provider.stubFor(post(urlEqualTo("/v1/payments")).willReturn(aResponse().withStatus(503)));
-
-        assertThatThrownBy(() -> client(provider.baseUrl()).submit(payment))
-                .isInstanceOf(ProviderUnavailableException.class);
+                .hasMessageContaining("HTTP " + status);
     }
 
     @Test
@@ -88,22 +89,19 @@ class HttpProviderClientIT {
     }
 
     @Test
-    void slowResponseBecomesProviderTimeoutWithinTheConfiguredReadTimeout() {
+    void slowResponseBecomesProviderTimeout() {
+        // The answer would be a success, so a timeout can only come from the configured read timeout.
         provider.stubFor(post(urlEqualTo("/v1/payments"))
                 .willReturn(aResponse().withStatus(200).withFixedDelay(2000)));
 
-        long started = System.nanoTime();
-        assertThatThrownBy(() -> client(provider.baseUrl()).submit(payment))
+        assertThatThrownBy(() -> client(provider.baseUrl(), IMPATIENT).submit(payment))
                 .isInstanceOf(ProviderTimeoutException.class);
-        Duration elapsed = Duration.ofNanos(System.nanoTime() - started);
-
-        assertThat(elapsed).isLessThan(Duration.ofMillis(1800));
     }
 
     @Test
     void connectionResetBecomesProviderUnavailable() {
         provider.stubFor(post(urlEqualTo("/v1/payments"))
-                .willReturn(aResponse().withFault(com.github.tomakehurst.wiremock.http.Fault.CONNECTION_RESET_BY_PEER)));
+                .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
 
         assertThatThrownBy(() -> client(provider.baseUrl()).submit(payment))
                 .isInstanceOf(ProviderUnavailableException.class);
@@ -132,7 +130,11 @@ class HttpProviderClientIT {
     }
 
     private static HttpProviderClient client(String baseUrl) {
-        var endpoint = new ProviderHttpProperties.Endpoint("http", baseUrl, Duration.ofSeconds(1), READ_TIMEOUT);
+        return client(baseUrl, PATIENT);
+    }
+
+    private static HttpProviderClient client(String baseUrl, Duration readTimeout) {
+        var endpoint = new ProviderHttpProperties.Endpoint("http", baseUrl, PATIENT, readTimeout);
         return new StripeHttpProviderClient(ProviderHttpConfig.restClient(endpoint));
     }
 }

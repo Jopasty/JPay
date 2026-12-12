@@ -1,5 +1,6 @@
 package ukma.jpay.integration;
 
+import jakarta.validation.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.TransactionSystemException;
 import ukma.jpay.payments.error.DuplicateProviderException;
 import ukma.jpay.payments.error.UnsupportedCurrencyException;
 import ukma.jpay.payments.service.MerchantService;
@@ -114,11 +116,12 @@ class AuditLogIT {
     void validationErrorIsAuditedAndExceptionIsNotMasked() {
         // Blank name and priority 0 violate @NotBlank / @Min(1) on PaymentProviderEntity.
         assertThatThrownBy(() -> providers.create(uniqueId(), "", 0))
-                .isInstanceOf(Throwable.class);
+                .isInstanceOf(TransactionSystemException.class)
+                .hasRootCauseInstanceOf(ConstraintViolationException.class);
 
         Map<String, Object> row = auditRow("PROVIDER_CREATE");
         assertThat(row.get("exception_thrown")).isEqualTo(true);
-        assertThat((String) row.get("exception_type")).isNotNull();
+        assertThat(row.get("exception_type")).isEqualTo(TransactionSystemException.class.getName());
         assertThat(row.get("result")).isNull();
     }
 
