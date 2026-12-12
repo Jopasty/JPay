@@ -79,6 +79,15 @@ jobs:
       - name: Build, unit and integration tests
         run: ./mvnw -B --no-transfer-progress verify
 
+      # release.yml puts this jar into the published image, so it releases exactly what was tested.
+      - name: Keep the tested jar
+        uses: actions/upload-artifact@v5
+        with:
+          name: jpay-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Coverage summary
         if: always()
         run: |
@@ -134,6 +143,14 @@ jobs:
       - name: Build and tests
         run: ./mvnw -B --no-transfer-progress -f casino/pom.xml verify
 
+      - name: Keep the tested jar
+        uses: actions/upload-artifact@v5
+        with:
+          name: casino-jar
+          path: casino/target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v5
@@ -157,8 +174,19 @@ jobs:
           echo "JPAY_DB_PASSWORD=$(openssl rand -hex 16)" >> .env
           echo "JPAY_JWT_SECRET=$(openssl rand -hex 32)" >> .env
 
-      - name: Build images and start the stack
-        run: docker compose up -d --build
+      # Builds from source like a new user would, so Maven downloads everything, and Maven Central sometimes answers
+      # 429 Too Many Requests. Downloads stay in the build cache, so each try goes on where the last one stopped.
+      - name: Build images
+        run: |
+          for try in 1 2 3 4 5; do
+            if docker compose build; then exit 0; fi
+            echo "::warning::Image build failed, try $try of 5"
+            sleep 60
+          done
+          exit 1
+
+      - name: Start the stack
+        run: docker compose up -d
 
       - name: Wait for JPay readiness
         run: |
