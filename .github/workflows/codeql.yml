@@ -23,7 +23,7 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # build-mode none reads the sources directly, so it doesn't depend on the JDK 25 build.
       - name: Initialize CodeQL

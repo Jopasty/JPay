@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # The input goes through env, never straight into the script, so it can't inject shell commands.
       - name: Validate version and branch
@@ -67,7 +67,7 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       # Registry paths must be lowercase, and the owner (S0rbex) is not.
       - name: Image names
