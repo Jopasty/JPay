@@ -15,6 +15,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Maven Central sometimes answers GitHub's shared runners with 429 Too Many Requests. Maven retries 3 times by
+  # default, with growing pauses; 6 gives it about two minutes to recover.
+  MAVEN_ARGS: -Daether.connector.http.retryHandler.count=6
+
 jobs:
   lint:
     name: Lint — Checkstyle
@@ -31,6 +36,10 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          # Its own cache key: with the default one, this small job would save its few files as the jpay job's cache.
+          cache-dependency-path: |
+            pom.xml
+            config/checkstyle.xml
 
       # Rules are in config/checkstyle.xml; this one command covers JPay and the casino.
       - name: Checkstyle
